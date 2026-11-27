@@ -111,8 +111,8 @@ class ApplicationArtifactTests(unittest.TestCase):
     def test_publication_preserves_bytes_revisions_and_survives_cleanup(self):
         root, rev, _ = self.reviewed_revision()
         original = (rev / 'render/cv.pdf').read_bytes()
-        first = publish(root, rev, 'en')
-        second = publish(root, rev, 'en')
+        first = publish(root, rev, 'en', 'User approved.')
+        second = publish(root, rev, 'en', 'User approved.')
         self.assertEqual(first.name, 'Alex_Martin_Example_Company_English.pdf')
         self.assertEqual(second.name, 'Alex_Martin_Example_Company_English-v2.pdf')
         shutil.rmtree(root / 'supporting')
@@ -121,7 +121,7 @@ class ApplicationArtifactTests(unittest.TestCase):
 
     def test_french_publication_uses_french_filename(self):
         root, rev, _ = self.reviewed_revision('fr')
-        self.assertEqual(publish(root, rev, 'fr').name, 'Alex_Martin_Example_Company_French.pdf')
+        self.assertEqual(publish(root, rev, 'fr', 'User approved.').name, 'Alex_Martin_Example_Company_French.pdf')
 
     def test_incomplete_or_stale_review_never_publishes(self):
         root, rev, record = self.reviewed_revision()
@@ -130,27 +130,75 @@ class ApplicationArtifactTests(unittest.TestCase):
                 changed = {**record, field: value}
                 (rev / 'review/review.json').write_text(json.dumps(changed), encoding='utf-8')
                 with self.assertRaises(ValueError):
-                    publish(root, rev, 'en')
+                    publish(root, rev, 'en', 'User approved.')
                 self.assertEqual(list(root.glob('*.pdf')), [])
 
     def test_failed_render_wrong_language_and_missing_evidence_never_publish(self):
         root, rev, _ = self.reviewed_revision()
         with self.assertRaises(ValueError):
-            publish(root, rev, 'fr')
+            publish(root, rev, 'fr', 'User approved.')
         (rev / 'evidence.json').unlink()
         with self.assertRaises(OSError):
-            publish(root, rev, 'en')
+            publish(root, rev, 'en', 'User approved.')
         (rev / 'render/cv.pdf').unlink()
         with self.assertRaises(OSError):
-            publish(root, rev, 'en')
+            publish(root, rev, 'en', 'User approved.')
         self.assertEqual(list(root.glob('*.pdf')), [])
+
+    def test_publication_requires_user_approval(self):
+        root, rev, _ = self.reviewed_revision()
+        for note in ('', '  '):
+            with self.assertRaisesRegex(ValueError, 'approval'):
+                publish(root, rev, 'en', note)
+        self.assertEqual(list(root.glob('*.pdf')), [])
+        first = publish(root, rev, 'en', 'Looks good.')
+        second = publish(root, rev, 'en', 'Second delivery.')
+        self.assertIn('Looks good.', (rev / f'review/user-approval-{first.stem}.json').read_text(encoding='utf-8'))
+        self.assertIn('Second delivery.', (rev / f'review/user-approval-{second.stem}.json').read_text(encoding='utf-8'))
+
+    def test_existing_signoff_record_blocks_publication_without_leaving_pdf(self):
+        root, rev, _ = self.reviewed_revision()
+        (rev / 'review/user-approval-Alex_Martin_Example_Company_English.json').write_text('{}', encoding='utf-8')
+        with self.assertRaises(FileExistsError):
+            publish(root, rev, 'en', 'ok')
+        self.assertEqual(list(root.glob('*.pdf')), [])
+
+    def test_unreadable_record_leaves_no_revision_folder(self):
+        root = allocate(self.output, 'Company', 'Role')
+        (root / 'supporting/application.json').write_text('{bad', encoding='utf-8')
+        with self.assertRaises(ValueError):
+            revision(root, 'en')
+        self.assertFalse((root / 'supporting/revisions/en-v1').exists())
+
+    def test_languages_are_tracked_once(self):
+        root = allocate(self.output, 'Company', 'Role')
+        for language in ('en', 'en', 'fr'):
+            revision(root, language)
+        record = json.loads((root / 'supporting/application.json').read_text(encoding='utf-8'))
+        self.assertEqual(record['languages'], ['en', 'fr'])
+
+    def test_bilingual_pair_needs_consistency_record(self):
+        root, rev, _ = self.reviewed_revision()
+        revision(root, 'fr')
+        with self.assertRaisesRegex(ValueError, 'verification'):
+            publish(root, rev, 'en', 'ok')
+        verification = root / 'supporting/verification.md'
+        for text in ('Compared en-v10 with fr-v1.', 'Reviewed en-v1 only.'):
+            verification.write_text(text, encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'verification'):
+                publish(root, rev, 'en', 'ok')
+        verification.write_text('Compared en-v10 with fr-v1.', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'verification'):
+            publish(root, rev, 'en', 'ok')
+        verification.write_text('Compared en-v1 with fr-v1.', encoding='utf-8')
+        self.assertTrue(publish(root, rev, 'en', 'ok').is_file())
 
     def test_snapshot_edit_requires_a_fresh_factual_review(self):
         root, rev, _ = self.reviewed_revision()
         snapshot = rev / 'source.md'
         snapshot.write_text('My name is Alex Martin. Corrected context.', encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'inputs changed'):
-            publish(root, rev, 'en')
+            publish(root, rev, 'en', 'User approved.')
         self.assertEqual(list(root.glob('*.pdf')), [])
         inputs = factual_review(root, rev)
         snapshot.write_text('My name is Alex Martin. Edited again.', encoding='utf-8')
@@ -158,7 +206,7 @@ class ApplicationArtifactTests(unittest.TestCase):
             factual_review(root, rev, 'Reviewed earlier content.', inputs=inputs)
         inputs = factual_review(root, rev)
         factual_review(root, rev, 'Reviewed corrected content.', inputs=inputs)
-        self.assertTrue(publish(root, rev, 'en').is_file())
+        self.assertTrue(publish(root, rev, 'en', 'User approved.').is_file())
         self.assertTrue((rev / 'review/factual-review/approval.json').is_file())
 
     def test_ledger_edit_invalidates_approval(self):
@@ -169,13 +217,13 @@ class ApplicationArtifactTests(unittest.TestCase):
         ledger['claims']['/cv/name'] = ['other']
         path.write_text(json.dumps(ledger), encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'inputs changed'):
-            publish(root, rev, 'en')
+            publish(root, rev, 'en', 'User approved.')
 
     def test_legacy_status_without_bound_approval_cannot_publish(self):
         root, rev, _ = self.reviewed_revision()
         shutil.rmtree(rev / 'review/factual-review')
         with self.assertRaisesRegex(ValueError, 'Start and complete factual review'):
-            publish(root, rev, 'en')
+            publish(root, rev, 'en', 'User approved.')
 
     def test_new_attempt_cannot_approve_an_older_capture(self):
         root, rev, _ = self.reviewed_revision()
@@ -184,17 +232,17 @@ class ApplicationArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'current factual review'):
             factual_review(root, rev, 'Older review.', inputs=first)
         with self.assertRaisesRegex(ValueError, 'Complete factual review'):
-            publish(root, rev, 'en')
+            publish(root, rev, 'en', 'User approved.')
 
     def test_changed_review_artifact_invalidates_publication(self):
         root, rev, _ = self.reviewed_revision()
         (rev / 'review/page-1.png').write_bytes(b'replaced review image')
         with self.assertRaisesRegex(ValueError, 'inputs changed'):
-            publish(root, rev, 'en')
+            publish(root, rev, 'en', 'User approved.')
 
     def test_copy_failure_leaves_no_partial_finished_pdf(self):
         root, rev, _ = self.reviewed_revision()
         with patch('scripts.application_artifacts.shutil.copyfileobj', side_effect=OSError('Disk full')):
             with self.assertRaisesRegex(OSError, 'Disk full'):
-                publish(root, rev, 'en')
+                publish(root, rev, 'en', 'User approved.')
         self.assertEqual(list(root.glob('*.pdf')), [])

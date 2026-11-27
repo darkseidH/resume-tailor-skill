@@ -45,7 +45,7 @@ When delivering both languages, record the exact revision IDs in verification.md
 
 On an explicitly resumed legacy application, retain its recorded artifact layout and deliver the reviewed PDF/YAML from their original revision paths. The new company/role allocation and publish helper apply to new-layout applications only; do not migrate or relocate retained legacy outputs.
 
-Write supporting/verification.md with commands and actual results, the PDF and YAML revision reviewed, page count, images inspected, factual findings, and unresolved limitations. Mark each check passed, failed, or unavailable. After a content or design change, rerender into a new directory and repeat affected checks.
+Write supporting/verification.md with commands and actual results, the final PDF and YAML revision reviewed (name it explicitly when several revisions exist), page count, images inspected, factual findings, and unresolved limitations. Mark each check passed, failed, or unavailable. After a content or design change, rerender into a new directory and repeat affected checks.
 
 Inspect every image and the extracted text. Set `visual_review` and `text_review` in `review/review.json` to passed only when those checks pass, and record actual findings in `review_notes`. Keep the renderer's PDF and YAML hashes. Deliver the normalized `render/cv.yaml`.
 
@@ -65,7 +65,7 @@ A source-only correction requires a new factual review attempt. Retain earlier a
 
 ## Final Publication
 
-Run `rtk proxy uv run --locked python scripts/application_artifacts.py publish APPLICATION APPLICATION/supporting/revisions/en-v1 en` (or the corresponding fr revision). This checks review status, PDF/YAML identity, review artifact identity, factual approval, and evidence coverage, then copies the reviewed PDF to the role folder without overwriting older PDFs. It does not independently establish semantic truth or visual quality. A failed or unavailable required check leaves the PDF under supporting/ and must not be presented as final.
+Before publishing, show the user every final page image (or the PDF) and a short summary of changes since the reviewed draft. Wait for their explicit approval; silence or approval of earlier drafts does not count. Then run `rtk proxy uv run --locked python scripts/application_artifacts.py publish APPLICATION APPLICATION/supporting/revisions/en-v1 en --user-approved "USER_APPROVAL_NOTE"` (or the corresponding fr revision), quoting or summarizing the user's approval. The note is saved in `review/user-approval-PUBLISHED_PDF_NAME.json`; an existing note is never overwritten. When both languages were started for the application, publication also requires supporting/verification.md to name the published revision and a revision in the other language (see English and French consistency). This checks review status, PDF/YAML identity, review artifact identity, factual approval, and evidence coverage, then copies the reviewed PDF to the role folder without overwriting older PDFs. It does not independently establish semantic truth or visual quality. A failed or unavailable required check leaves the PDF under supporting/ and must not be presented as final.
 
 Publication uses the candidate name from the reviewed YAML and the company from the application record. Spaces become underscores, and the language is spelled `English` or `French`. For example, `Alex_Example_Example_Company_French.pdf`. When a filename already exists, publication adds the next available suffix such as `-v2` before `.pdf`.
 

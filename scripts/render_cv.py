@@ -2,12 +2,38 @@
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 from importlib.metadata import version
 from pathlib import Path
 
 import yaml
+
+EXPERIENCE_ENTRY = {
+    "main_column": "**POSITION** | COMPANY\nSUMMARY\nHIGHLIGHTS",
+    "date_and_location_column": "LOCATION\nDATE",
+}
+LOCALES = {"en": "english", "fr": "french"}
+
+
+def apply_required_settings(data: dict, revision_name: str) -> None:
+    """Enforce rendering.md rules: no footer/top note, title-first headers, revision locale."""
+    design = data.setdefault("design", {})
+    for key in ("page", "templates", "entries"):
+        if not isinstance(design.setdefault(key, {}), dict):
+            raise ValueError(f"Expected design.{key} to be a mapping")
+    design["page"].update(show_footer=False, show_top_note=False)
+    design["templates"].setdefault("experience_entry", dict(EXPERIENCE_ENTRY))
+    design["entries"].setdefault("degree_width", "2cm")
+    match = re.fullmatch(r"(en|fr)-v[1-9][0-9]*", revision_name)
+    if match:
+        locale = data.setdefault("locale", {})
+        if not isinstance(locale, dict):
+            raise ValueError("Expected locale to be a mapping")
+        expected = LOCALES[match.group(1)]
+        if locale.setdefault("language", expected) != expected:
+            raise ValueError(f"locale.language must be {expected} for revision {revision_name}")
 
 
 def render(source: Path, output: Path) -> Path:
@@ -27,6 +53,7 @@ def render(source: Path, output: Path) -> Path:
         raise ValueError("Use a supported built-in RenderCV 2.8 theme")
     if version("rendercv") != "2.8":
         raise RuntimeError("Install the pinned RenderCV 2.8 dependencies")
+    apply_required_settings(data, source.parent.name)
     output.mkdir(parents=True, exist_ok=False)
     # Avoid input-controlled output paths and command settings. All formats stay here.
     data["settings"] = {}

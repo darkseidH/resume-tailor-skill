@@ -80,7 +80,7 @@ rtk proxy uv run --locked python scripts/review_pdf.py "REVISION/render/cv.pdf" 
 # Inspect all pages, text and evidence; record actual passed checks in review.json.
 rtk proxy uv run --locked python scripts/application_artifacts.py factual-review "APPLICATION" "REVISION"
 rtk proxy uv run --locked python scripts/application_artifacts.py factual-review "APPLICATION" "REVISION" --inputs "PRINTED_INPUTS_JSON" --approve "FACTUAL_FINDINGS"
-rtk proxy uv run --locked python scripts/application_artifacts.py publish "APPLICATION" "REVISION" en
+rtk proxy uv run --locked python scripts/application_artifacts.py publish "APPLICATION" "REVISION" en --user-approved "USER_APPROVAL_NOTE"
 rtk proxy uv run --locked python scripts/package_skill.py .local/dist/resume-tailor-skill.zip
 ```
 

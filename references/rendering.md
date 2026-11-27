@@ -2,9 +2,9 @@
 
 ## Supported Backend
 
-Use RenderCV 2.8 with dependencies declared in pyproject.toml and locked in uv.lock, and the `classic` A4 template initially. The backend produces PDF and page PNGs plus editable YAML and Typst. RenderCV localizes dates with `locale.language`; the agent must translate prose and section titles itself.
+Use RenderCV 2.8 with dependencies declared in pyproject.toml and locked in uv.lock, and the `classic` A4 template initially. The backend produces PDF and page PNGs plus editable YAML and Typst. RenderCV localizes dates with `locale.language`; `render_cv.py` sets it from the revision name (`en-vN` → english, `fr-vN` → french) and rejects a conflicting value. The agent must translate prose and section titles itself.
 
-Official references checked 2026-10-13:
+Official references:
 - https://docs.rendercv.com/user_guide/
 - https://docs.rendercv.com/user_guide/cli_reference/
 - https://docs.rendercv.com/user_guide/yaml_input_structure/settings/
@@ -14,7 +14,7 @@ Context7 was unavailable during implementation. Recheck version-specific documen
 
 ## Experience Header Configuration
 
-Apply this supported RenderCV 2.8 override in generated cv.yaml so the actual PDF uses title-first role headers, including with a user-selected built-in theme:
+`render_cv.py` applies this RenderCV 2.8 override automatically when cv.yaml does not define its own `experience_entry` template, so the PDF uses title-first role headers with any supported built-in theme:
 
 ```yaml
 design:
@@ -29,13 +29,13 @@ design:
         DATE
 ```
 
-Populate location only when confirmed; the template omits an absent LOCATION. Dates stay in the adjacent date column. Keep the chosen theme and other design settings; merge these fields rather than replacing the entire design. Use [tailoring](tailoring.md) for chronology and project placement.
+Populate location only when confirmed; the template omits an absent LOCATION. Dates stay in the adjacent date column. The renderer also defaults `design.entries.degree_width` to `2cm`. Keep the chosen theme and other design settings. Use [tailoring](tailoring.md) for chronology and project placement.
 
-Verified against the installed 2.8 schema and actual English/French renders on 2026-10-14. Context7 was unavailable; the official [design reference](https://docs.rendercv.com/user_guide/yaml_input_structure/design/) was used as a fallback and checked against the pinned installation because the live docs also cover newer themes.
+Verified against the installed 2.8 schema and actual English/French renders. Context7 was unavailable; the official [design reference](https://docs.rendercv.com/user_guide/yaml_input_structure/design/) was used as a fallback and checked against the pinned installation because the live docs also cover newer themes.
 
 ## Page Metadata
 
-Keep the CV body and contact header as the visible content. Every generated CV must omit the last-updated note and the entire page footer, including the repeated candidate name and page numbers. Merge these settings into the selected theme:
+Keep the CV body and contact header as the visible content. Every generated CV must omit the last-updated note and the entire page footer, including the repeated candidate name and page numbers. `render_cv.py` forces these settings on every render:
 
 ```yaml
 design:

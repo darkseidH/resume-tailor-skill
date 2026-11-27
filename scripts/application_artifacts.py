@@ -84,6 +84,14 @@ def resume(root: Path) -> Path:
     return root
 
 
+def application_record(root: Path) -> tuple[Path, dict]:
+    path = contained(root / 'supporting/application.json', root)
+    try:
+        return path, json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as error:
+        raise ValueError(f'Unreadable application record: {error}') from error
+
+
 def revision(root: Path, language: str) -> Path:
     if language not in {'en', 'fr'}:
         raise ValueError('Language must be en or fr')
@@ -91,15 +99,21 @@ def revision(root: Path, language: str) -> Path:
     if not (root / 'supporting').is_dir():
         raise ValueError('Legacy application: retain its existing revision layout')
     parent = contained(root / 'supporting/revisions', root)
+    record_path, record = application_record(root)
     parent.mkdir(exist_ok=True)
     index = 1
     while True:
         target = contained(parent / f'{language}-v{index}', root)
         try:
             target.mkdir()
-            return target
         except FileExistsError:
             index += 1
+            continue
+        languages = record.setdefault('languages', [])
+        if language not in languages:
+            languages.append(language)
+            record_path.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding='utf-8')
+        return target
 
 
 def reviewed_output(root: Path, rev: Path):
@@ -185,7 +199,9 @@ def latest_factual_review(parent: Path) -> Path:
     return contained(max(attempts, key=lambda p: int(p.name.removeprefix('factual-review-')) if p.name != 'factual-review' else 1), parent)
 
 
-def publish(root: Path, rev: Path, language: str) -> Path:
+def publish(root: Path, rev: Path, language: str, user_signoff: str) -> Path:
+    if not isinstance(user_signoff, str) or not user_signoff.strip():
+        raise ValueError('Record the user approval of the final CV before publication')
     root = resume(root)
     rev = contained(rev, root / 'supporting/revisions')
     if language not in {'en', 'fr'} or not re.fullmatch(f'{language}-v[1-9][0-9]*', rev.name):
@@ -207,8 +223,14 @@ def publish(root: Path, rev: Path, language: str) -> Path:
     if hashlib.sha256(yaml_bytes).hexdigest() != output['yaml_sha256']:
         raise ValueError('Reviewed YAML changed during delivery; review again')
     candidate = yaml.safe_load(yaml_bytes)['cv'].get('name')
-    application_path = contained(root / 'supporting/application.json', root)
-    company = json.loads(application_path.read_text(encoding='utf-8')).get('company')
+    _, application = application_record(root)
+    company = application.get('company')
+    if {'en', 'fr'} <= set(application.get('languages', [])):
+        other = 'fr' if language == 'en' else 'en'
+        verification = contained(root / 'supporting/verification.md', root)
+        text = verification.read_text(encoding='utf-8') if verification.is_file() else ''
+        if not re.search(rf'\b{rev.name}\b', text) or not re.search(rf'\b{other}-v[1-9][0-9]*\b', text):
+            raise ValueError(f'Record the en/fr comparison naming {rev.name} and the {other} revision in supporting/verification.md')
     if not isinstance(candidate, str) or not isinstance(company, str):
         raise ValueError('Publication requires a candidate name and recorded company')
     candidate_name = '_'.join(label(candidate).split())
@@ -229,6 +251,10 @@ def publish(root: Path, rev: Path, language: str) -> Path:
                 shutil.copyfileobj(original, destination)
             if target.read_bytes() != pdf_bytes:
                 raise ValueError('PDF changed during delivery; review again')
+            # One sign-off file per published PDF; 'x' never overwrites an earlier note.
+            signoff = {'published': target.name, 'note': user_signoff.strip()}
+            with contained(parent / f'user-approval-{target.stem}.json', parent).open('x', encoding='utf-8') as record:
+                json.dump(signoff, record, indent=2, ensure_ascii=False)
         except BaseException:
             target.unlink()
             raise
@@ -256,6 +282,7 @@ def main():
     final.add_argument('root', type=Path)
     final.add_argument('revision', type=Path)
     final.add_argument('language', choices=('en', 'fr'))
+    final.add_argument('--user-approved', required=True, metavar='NOTE', help="User's explicit approval of the final CV")
     args = parser.parse_args()
     try:
         if args.command == 'allocate':
@@ -267,7 +294,7 @@ def main():
         elif args.command == 'factual-review':
             print(factual_review(args.root, args.revision, args.approve, inputs=args.inputs))
         else:
-            print(publish(args.root, args.revision, args.language))
+            print(publish(args.root, args.revision, args.language, args.user_approved))
     except (OSError, ValueError) as error:
         parser.exit(1, f'Artifact storage failed: {error}\n')
 
