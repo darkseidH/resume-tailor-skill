@@ -19,6 +19,10 @@ New applications use `<application-output>/<company>/<role>/`, containing reques
 
 One source may cover all areas. Remove unused rows and record actual coverage rather than creating empty source files. Report missing mapped sources before using the map.
 
+## Optional Project Navigation
+
+List every primary project in Sources with a stable ID. If there is a role guide, list its path here as a navigation aid, not an evidence source. Optionally list allowed supplements in a separate table with stable source ID, path, primary project ID, and coverage. Open a supplement only to check a specific detail; a link alone does not map it.
+
 ## Preferences
 
 - CV language: ask if unknown (English, French, or both).
@@ -26,4 +30,4 @@ One source may cover all areas. Remove unused rows and record actual coverage ra
 
 ## Mapping Review
 
-Confirm the mapped sources and private destinations with the user. Save answers and unresolved coverage, conflicts, and ownership questions in the private application/onboarding record. Propose new reusable facts as exact canonical edits at each completed clarification topic; after approval, write and reread them. Report actual update status rather than treating answer storage as a profile edit.
+Confirm the mapped sources and private destinations at setup. For new applications, reuse the confirmed destination without asking again unless it is missing or unavailable. Save answers and unresolved coverage, conflicts, and ownership questions in the private application/onboarding record. Propose new reusable facts as exact canonical edits at each completed clarification topic; after approval, write and reread them. Report actual update status rather than treating answer storage as a profile edit.

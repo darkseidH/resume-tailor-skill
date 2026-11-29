@@ -1,6 +1,6 @@
 # Build a Usable Professional Profile
 
-Read the mapped narrative sources and assemble a concise summary using [the profile summary template](../templates/profile-summary.md). Preserve all substantive roles and project provenance. Do not make the user convert notes to a rigid schema before understanding them.
+Read the mapped narrative sources and assemble a concise summary using [the profile summary template](../templates/profile-summary.md). Preserve all substantive roles and project provenance. Do not make the user convert notes to a rigid schema before understanding them. If the map includes a project catalog, inventory every mapped primary project. Use the role index to choose a reading order, not to exclude projects. Read a mapped supplement only to verify a specific detail. Draft bullets are wording suggestions: verify the underlying facts before reusing them. Use the mapped formal history or the user's confirmation for official titles and employment dates, not a project's role label or dates.
 
 If the user supplies an existing CV, map it as a secondary source for contact details, chronology, earlier roles and stated language levels. For a PDF, preserve a private source snapshot and extracted text; check the relevant pages visually when extraction splits names, dates or credentials. Distinguish extraction artifacts from genuine source conflicts. Ask about real conflicts, and prefer the user's explicit current correction over an older CV while retaining both references. Do not search unrelated documents to fill missing details.
 

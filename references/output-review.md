@@ -23,7 +23,7 @@ Verify these items in both YAML and the rendered PDF’s extracted text and page
 
 Run `uv run --locked python scripts/review_pdf.py path/to/cv.pdf --output path/to/new-review-dir` from the skill directory to extract text and generate page images. Open every image with the available image-viewing tool. Check clipping, overlap, margins, line breaks, section hierarchy, degree labels, dates, and pagination. Preserve readable typography rather than shrinking everything to one page. Verify the [page metadata rule](rendering.md#page-metadata) on every page: no last-updated note or footer name/page count.
 
-Read extracted text for missing content, accented characters, dates, duplicated or garbled tokens, and reading order. Compare substantive content with the YAML. A single-page synthetic example does not validate a multi-page real CV: review every page for each application.
+Read extracted text for missing content, accented characters, dates, duplicated or garbled tokens, and reading order. Compare substantive content with the YAML. Confirm contact information is extractable and role titles, employers and dates still appear together in the correct reading order. This is a parsing sanity check, not an ATS certification. A single-page synthetic example does not validate a multi-page real CV: review every page for each application.
 
 ### Page Balance
 
@@ -35,7 +35,7 @@ Rerender into a fresh revision and inspect every page again: filling page one mu
 
 ## Evidence on page one
 
-From the match report, choose up to three consequential requirements rated strong. Prioritize mandatory criteria and direct contributions. Record the requirement ID, fact ID, first visible page and section, and actual printed phrase in the tailoring record. For a requirement about demonstrated work, find the contribution itself. If it is buried, consider reordering highlights or clarifying an already supported summary. Preserve chronology, provenance, substantive roles, and readable layout. If strong evidence belongs on a later page, record the reason. Review every changed page and its extracted text in the new revision.
+Check the same requirement IDs recorded in the application's tailoring.md before drafting; do not substitute different requirements during review. If a resumed draft has no plan, record the selection using the tailoring rules before evaluating placement. For each selected requirement, record the fact ID, first visible page and section, and actual printed phrase in the tailoring record. For a requirement about demonstrated work, find the contribution itself. If it is buried, consider reordering highlights or clarifying an already supported summary. Preserve chronology, provenance, substantive roles, and readable layout. If strong evidence belongs on a later page, record the reason. Review every changed page and its extracted text in the new revision.
 
 ## English and French consistency
 

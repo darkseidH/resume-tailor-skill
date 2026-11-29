@@ -2,7 +2,7 @@
 
 ## Profile Map
 
-The map records a private workspace, source files with stable IDs and coverage, and optional language/template preferences. A source can cover several areas. Resolve relative paths against the map's directory; do not silently search unrelated directories for personal information.
+The map records a private workspace, source files with stable IDs and coverage, and optional language/template preferences. A source can cover several areas. Resolve relative paths against the map's directory; do not silently search unrelated directories for personal information. A map may point to an optional role or project index for navigation only. Primary projects remain regular mapped sources. Optional supplements must be explicitly mapped with stable source IDs linked to their primary projects; a link in an index does not authorize another file. Cite the underlying mapped source, not the index.
 
 The suggested local layout is `.local/profile-map.md`, `.local/profile/`, and `.local/applications/`. These paths are ignored by this repository. A user may instead map an external private directory. Check the destination before writing; `.gitignore` prevents ordinary Git inclusion, not disclosure by other means. Templates contain fictional examples only.
 
